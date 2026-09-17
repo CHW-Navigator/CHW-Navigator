@@ -69,7 +69,7 @@ Optional but recommended:
 
 The memo contract is defined in:
 
-- [contracts/change-memo.contract.md](<C:\Users\levine\Dropbox\PC (2)\Documents\Codex\CHW Navigator\contracts\change-memo.contract.md>)
+- [contracts/change-memo.contract.md](contracts/change-memo.contract.md)
 
 ## Recommended Review Artifacts
 

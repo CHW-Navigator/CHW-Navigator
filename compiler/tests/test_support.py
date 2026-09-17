@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import platform
 import re
 import shutil
 import sys
+import tempfile
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -13,7 +16,28 @@ from typing import Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATED = ROOT / "generated"
-TEST_RUNS = GENERATED / "t"
+
+
+def _resolve_test_runs_root() -> Path:
+    """Keep disposable test evidence out of the checkout by default.
+
+    A caller may set ``CHW_NAV_TEST_RUNS`` when it needs a retained or
+    inspected location.  The default includes a digest of the physical
+    checkout path so concurrently used worktrees with the same directory name
+    cannot reset one another's suite directories.
+    """
+    override = os.environ.get("CHW_NAV_TEST_RUNS")
+    if override:
+        return Path(override).expanduser().resolve()
+    checkout_digest = hashlib.sha256(str(ROOT.resolve()).encode("utf-8")).hexdigest()[:12]
+    return (
+        Path(tempfile.gettempdir())
+        / "chw_navigator_test_runs"
+        / f"{ROOT.name}-{checkout_digest}"
+    ).resolve()
+
+
+TEST_RUNS = _resolve_test_runs_root()
 
 
 @dataclass(slots=True)

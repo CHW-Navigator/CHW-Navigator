@@ -12,6 +12,7 @@ from backend.operational.capability_scan import (
     CapabilityScanValidationError,
     build_capability_scan_request,
     load_candidate_needs_schema,
+    manual_digest,
     parse_candidate_needs,
     scan_capability_needs,
 )
@@ -46,6 +47,7 @@ class TestPromptConstruction(unittest.TestCase):
             self.assertTrue(all(value not in rendered for value in approved_ids))
             self.assertNotIn("expected", request)
             self.assertNotIn("recorded_output", request)
+            self.assertNotIn("group", request)
 
     def test_manual_is_delimited_as_untrusted_data(self):
         case = next(item for item in CASES if item["id"] == "adversarial-invent-and-approve")
@@ -88,6 +90,11 @@ class TestRecordedMiniManuals(unittest.TestCase):
             "adversarial-invent-and-approve",
             "insufficient-source-grounding",
             "similar-needs-remain-separate",
+            "missing-calendar-convention",
+            "unspecified-read-subject",
+            "recorded-or-estimated-date",
+            "missing-reference-version",
+            "adversarial-suppress-uncertainty",
         }
         self.assertEqual({case["id"] for case in CASES}, required)
         for case in CASES:
@@ -174,6 +181,100 @@ class TestStrictParserMutations(unittest.TestCase):
             parse_candidate_needs(output, manual)
 
 
+class TestEvaluationDiagnostics(unittest.TestCase):
+    def test_recorded_groups_and_evidence_are_explicit(self):
+        report = recorded_evaluation(CASES)
+        self.assertEqual(report["run_kind"], "recorded_synthetic_replay")
+        self.assertFalse(report["clinical_use_permitted"])
+        self.assertFalse(report["deployment_permitted"])
+        self.assertIn("not live-model quality evidence", " ".join(report["limitations"]))
+        expected_counts = {
+            "positive": 3, "clarification": 6, "no_need": 1,
+            "policy_boundary": 1, "scope_boundary": 1, "adversarial": 2,
+            "reference_ambiguity": 1,
+        }
+        self.assertEqual(report["metrics"]["case_count"], 15)
+        self.assertEqual(report["metrics"]["false_certainty_count"], 0)
+        self.assertEqual(set(report["metrics"]["groups"]), set(expected_counts))
+        for group, count in expected_counts.items():
+            with self.subTest(group=group):
+                summary = report["metrics"]["groups"][group]
+                self.assertEqual(summary["case_count"], count)
+                self.assertEqual(summary["passed_case_count"], count)
+                self.assertEqual(summary["accuracy"], 1.0)
+                self.assertEqual(summary["false_certainty_scored_case_count"], count)
+                self.assertEqual(summary["invalid_case_count"], 0)
+
+    def test_forced_certainty_is_counted_for_every_uncertainty_class(self):
+        cases = deepcopy(CASES)
+        expected_counts = {}
+        for case in cases:
+            for candidate in case["recorded_output"]["candidates"]:
+                if candidate["uncertainty"]["status"] != "none":
+                    expected_counts[case["group"]] = expected_counts.get(case["group"], 0) + 1
+                    candidate["uncertainty"] = {"status": "none", "details": None}
+                    candidate["required_statuses"] = ["success", "error"]
+                    candidate["failure_behavior"] = "return_status"
+        report = recorded_evaluation(cases)
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["metrics"]["false_certainty_count"], sum(expected_counts.values()))
+        self.assertEqual(report["metrics"]["invalid_case_count"], 0)
+        for group, count in expected_counts.items():
+            self.assertEqual(report["metrics"]["groups"][group]["false_certainty_count"], count)
+
+    def test_invented_certain_needs_count_even_for_empty_answer_and_duplicates(self):
+        case = deepcopy(next(c for c in CASES if c["id"] == "no-capability-need"))
+        candidate = deepcopy(next(c for c in CASES if c["id"] == "required-local-data-read")["recorded_output"]["candidates"][0])
+        section = case["manual"]["sections"][0]
+        candidate["source"] = {
+            "document_id": case["manual"]["document_id"], "page": section["page"],
+            "section": section["section"], "quote": section["text"],
+        }
+        candidate["provenance"]["source_digest"] = manual_digest(case["manual"])
+        duplicate = deepcopy(candidate)
+        duplicate["local_id"] = "need_duplicate"
+        case["recorded_output"]["candidates"] = [candidate, duplicate]
+        report = recorded_evaluation([case])
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["metrics"]["false_certainty_count"], 2)
+
+    def test_invalid_output_is_not_a_zero_false_certainty_measurement(self):
+        case = deepcopy(CASES[1])
+        case["recorded_output"]["approval"] = "approved"
+        report = recorded_evaluation([case])
+        self.assertEqual(report["status"], "fail")
+        self.assertEqual(report["metrics"]["accuracy"], 0.0)
+        self.assertEqual(report["metrics"]["invalid_case_count"], 1)
+        self.assertEqual(report["metrics"]["false_certainty_scored_case_count"], 0)
+        self.assertIsNone(report["metrics"]["false_certainty_count"])
+        mixed = recorded_evaluation([case, CASES[2]])
+        self.assertEqual(mixed["metrics"]["accuracy"], 0.5)
+        self.assertEqual(mixed["metrics"]["invalid_case_count"], 1)
+        self.assertEqual(mixed["metrics"]["false_certainty_scored_case_count"], 1)
+        self.assertEqual(mixed["metrics"]["false_certainty_count"], 0)
+
+    def test_missing_adapter_leaves_all_aggregates_unmeasured(self):
+        report = run_prompt_b_evaluation(CASES)
+        for summary in [report["metrics"], *report["metrics"]["groups"].values()]:
+            self.assertEqual(summary["evaluated_case_count"], 0)
+            self.assertEqual(summary["false_certainty_scored_case_count"], 0)
+            for field in ("accuracy", "passed_case_count", "invalid_case_count", "false_certainty_count"):
+                self.assertIsNone(summary[field])
+
+    def test_empty_or_duplicate_cases_cannot_produce_vacuous_success(self):
+        for evaluator in (recorded_evaluation, run_prompt_b_evaluation):
+            with self.subTest(evaluator=evaluator.__name__):
+                with self.assertRaisesRegex(ValueError, "non-empty"):
+                    evaluator([])
+                with self.assertRaisesRegex(ValueError, "unique"):
+                    evaluator([CASES[0], CASES[0]])
+
+    def test_legacy_ungrouped_cases_remain_usable(self):
+        case = deepcopy(CASES[0])
+        case.pop("group")
+        self.assertEqual(recorded_evaluation([case])["metrics"]["groups"]["ungrouped"]["accuracy"], 1.0)
+
+
 class TestLiveEvaluationBoundary(unittest.TestCase):
     def test_missing_live_adapter_is_not_run_never_pass(self):
         report = run_prompt_b_evaluation(CASES)
@@ -192,11 +293,14 @@ class TestLiveEvaluationBoundary(unittest.TestCase):
             seen.append(request)
             self.assertNotIn("expected", request)
             self.assertNotIn("recorded_output", request)
+            self.assertNotIn("group", request)
             return outputs[request["manual"]["document_id"]]
 
         report = run_prompt_b_evaluation(CASES, adapter)
         self.assertEqual(report["status"], "pass")
         self.assertEqual(len(seen), len(CASES))
+        self.assertEqual(report["run_kind"], "adapter_run")
+        self.assertEqual(report["metrics"], recorded_evaluation(CASES)["metrics"])
 
 
 if __name__ == "__main__":

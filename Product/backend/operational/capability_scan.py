@@ -252,6 +252,7 @@ def evaluate_candidate_needs(
         return {
             "status": "fail",
             "error": str(exc),
+            "false_certainty_count": None,
             "metrics": {name: _metric(0.0, threshold) for name, threshold in {
                 "precision": 1.0, "recall": 1.0, "grounding": 1.0,
                 "unsupported_inference": 1.0, "ambiguity": 1.0,
@@ -283,4 +284,11 @@ def evaluate_candidate_needs(
         "ambiguity": _metric(ambiguity, 1.0),
     }
     status = "pass" if all(item["status"] == "pass" for item in metrics.values()) else "fail"
-    return {"status": status, "metrics": metrics}
+    # Count candidates, not distinct signatures: duplicate unsupported assertions
+    # must not disappear in the precision/recall set comparison.
+    false_certainty_count = sum(
+        item["uncertainty"]["status"] == "none"
+        and (item["need_kind"], item["source"]["quote"], "none") not in expected_set
+        for item in parsed["candidates"]
+    )
+    return {"status": status, "metrics": metrics, "false_certainty_count": false_certainty_count}

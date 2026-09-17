@@ -51,6 +51,7 @@ Files:
 - `variable-catalog.contract.md`
 - `predicate-catalog.contract.md`
 - `phrase-bank.contract.md`
+- `change-memo.contract.md`
 - `dmn.contract.md`
 - `simulated-patient-data.contract.md`
 - `engine-log.contract.md`

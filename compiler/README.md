@@ -593,3 +593,7 @@ Unsupported constructs should fail loudly rather than being approximated silentl
 
 - The test suite includes malformed DMN fixtures for each currently supported DMN failure class.
 - The test suite also includes mutated DMN, XLSForm, Mermaid, and IR artifacts to confirm the comparison layer catches semantic or structural drift instead of silently accepting it.
+- Disposable test-run evidence defaults to a checkout-specific directory under the
+  operating system temporary directory, rather than `compiler/generated/t/` in
+  the source tree. Set `CHW_NAV_TEST_RUNS` to an explicit directory when a run
+  needs to be retained or inspected; do not commit that output as source.

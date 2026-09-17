@@ -105,6 +105,14 @@ ok 1 - symlink # SKIP windows semantics
             diagnostics = MODULE.validate_source_truth({path: ("required current phrase",)})
         self.assertEqual(MODULE.EVID_SOURCE_TRUTH_DRIFT, diagnostics[0]["code"])
 
+    def test_change_control_contract_link_stays_canonical(self) -> None:
+        guide = COMPILER_ROOT / "CHANGE_CONTROL.md"
+        contract = COMPILER_ROOT / "contracts" / "change-memo.contract.md"
+        text = guide.read_text(encoding="utf-8")
+        self.assertTrue(contract.is_file())
+        self.assertIn("[contracts/change-memo.contract.md](contracts/change-memo.contract.md)", text)
+        self.assertNotIn("Dropbox", text)
+
     def test_release_policy_rejects_dirty_warning_and_skip(self) -> None:
         suite = MODULE.SuiteResult(
             suite_id="sample", status="skipped", skipped_count=1, warnings_count=1

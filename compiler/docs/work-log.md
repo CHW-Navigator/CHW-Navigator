@@ -125,3 +125,99 @@
 **Evidence level earned:** E1 for strict contracts, canonical digests, diagnostics, dependency inspection, and adversarial unit tests; E2 for the deterministic composed CHT vertical slice. The separately run pinned browser harness is supporting E3 evidence for reviewed fixture behavior only. WS6 `deployment_ready` remains false; E4 exact-target execution of the actual WS6 bundle, E5 representative-device/offline evidence, and E6 approval are not supplied.
 
 **Blocked on:** Exact CHT 4.22 and 5.2 target sandboxes with live CouchDB and the actual WS6 bundle; representative-device offline partitions, delayed sync, reassignment during outage, battery, memory, accessibility, and translation testing; real governed registry attestations and production signature verification; and clinical, privacy, security, operational, and deployment approval. Group- or household-scoped obligations remain outside the single-contact contract. Native CHT `z-score()` equivalence remains blocked on deployment-controlled chart-document bytes and version.
+
+## Prompt B recovered-evaluator adaptation — 2026-09-16
+
+**Pre-edit decision:** [Equivalence check](prompt-b-recovery-equivalence.md)
+compares recovered commit `10eb94a4131c` with the current Product evaluator,
+fixtures and tests. Work was performed only in the physical canonical
+`C:\Users\levine\Code\CHW-Navigator` checkout. No cherry-pick or legacy compiler
+module was imported.
+
+**Delivered:** Five additional non-clinical synthetic mini-manuals (15 total)
+cover missing calendar/endpoint conventions, unspecified read subjects,
+recorded-versus-estimated dates, missing conversion-table identity/version, and
+adversarial suppression of uncertainty. Added evaluator-only group summaries,
+case pass rates, invalid-output denominators and false-certainty counts using
+the existing candidate schema. A false-certainty count is the number of parsed
+unambiguous candidates without an unambiguous expected kind/quote pair; it does
+not measure registry uniqueness or complete semantic equivalence. Repeated
+unsupported candidates count separately. Invalid outputs remain failed cases
+but do not count as measured zero false certainty. Missing adapters leave scores
+null and E0/not_run. Explicit run-kind and limitation fields distinguish recorded
+fixture mechanics from adapter execution, which alone proves no live provenance.
+
+**Root cause and generalized guardrail:** The recovered evaluator combined blind
+extraction and registry-visible matching, while current Prompt B has only the
+former contract. Similar names do not make these stages equivalent. Compare
+stage inputs/outputs before recovery; keep catalogue outcomes and registry schema
+gaps out of Prompt B; adapt only manual-grounded uncertainty and diagnostics.
+Tests withhold group and answer metadata, force certainty across every uncertain
+fixture, fabricate needs in an empty-answer case, and distinguish invalid,
+unrun and zero-count results. Empty or duplicate case sets are rejected before
+all-pass aggregation. Recorded and injected-adapter paths share reporting; the
+CLI consumes that same report. No clinical, approval or deployment boundary was
+changed. Untracked `bench.txt` and `nrp_extract_bench.py` were preserved.
+
+**Validation:** From `Product`, `python -m unittest
+backend.tests.test_prompt_b_candidate_needs -q`: 23 passed using the available
+Python 3.12 interpreter. CLI smoke via `backend.scripts.run_prompt_b_evaluation.main`
+wrote and read a temporary no-adapter report: 15 cases, E0/not_run, null accuracy
+and false-certainty count. `git diff --check` passed. The initial unittest command
+from the repository root failed to import `backend`; rerunning from Product
+resolved the invocation error. The pinned Product `.e2e-venv` is absent and the
+available interpreter has no pytest, so the required full Product pytest gate
+remains **not_run**; the focused checks are not a substitute gate pass. No live
+model was invoked; recorded success is fixture/evaluator evidence only.
+
+## Recovery hygiene controls - 2026-09-17
+
+**Delivered:** Recovered only the useful current-schema parts of the historical
+registry evaluator: five non-clinical Prompt B fixtures plus evaluator-only
+group and false-certainty diagnostics. No legacy registry matcher, Gen7 bridge,
+or generated proof bundle was revived. Compiler disposable test runs now default
+to a checkout-specific system-temporary path, with an explicit
+`CHW_NAV_TEST_RUNS` override for retained inspection. The change-control guide
+now links to a canonical change-memo contract that mirrors the strict runtime
+model, and a baseline test prevents a return to a retired Dropbox reference.
+
+**Deviations:** The historical threshold-mutation proof was already represented
+by the canonical five-case cutoff-shift fixture and regression test, so it was
+not duplicated. The documented memo contract is explanatory only; the strict
+Pydantic model remains the executable source of truth.
+
+**Defects found:** Test helpers wrote ignored timestamped evidence beneath
+`compiler/generated/t/`, leaving routine test execution inside a source tree.
+The recovered system-temp proposal keyed its default path only by checkout
+basename, which can collide across same-named worktrees. `CHANGE_CONTROL.md`
+also linked to a retired Dropbox path even though the active contract model was
+in the canonical repository.
+
+**Root cause:** Recovery artifacts had been treated as direct transfer
+candidates instead of being compared to their present contract and workspace
+boundaries. Scratch-output location and documentation provenance had no focused
+invariant.
+
+**Generalized guardrail:** Compare recovery candidates by stage contract before
+porting; adapt only behavior that fits the active schema and preserve explicit
+evidence limits. Default disposable test output must be outside the checkout
+and namespace the resolved checkout path, while a named override supports
+intentional retention. Documentation for runtime-validated contracts must link
+only to canonical repository files; a repository-baseline test enforces the
+change-memo reference.
+
+**Status ledger:** Prompt B focused unittest suite: 23 passed, 0 failed. Test
+scratch-path suite: 2 passed, 0 failed. Canonical change-memo-link baseline
+test: 1 passed, 0 failed. `git diff --check` passed. The full Product pytest
+gate is not run because the pinned `.e2e-venv` and `pytest` are absent. The
+compiler change-control/full gate is not run because the expected root `.venv`
+and `pydantic` are absent; these focused tests are not substituted for either
+gate.
+
+**Evidence level earned:** E1 only for deterministic evaluator, path, and
+documentation checks. No clinical, registry approval, release, or deployment
+evidence was added; no live model was invoked.
+
+**Blocked on:** Restore the canonical pinned compiler and Product test
+environments to run their complete gates. No code-level blocker remains for the
+recovered changes.
